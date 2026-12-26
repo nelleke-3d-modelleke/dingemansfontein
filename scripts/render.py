@@ -166,7 +166,7 @@ if not A.kaal:
             for j_ in range(4):
                 x_,y_=a-.1875+i_*.125,b-.1875+j_*.125; m=hoek_(x_,y_)
                 if m and sum(bool(hoek_(x_+p_*.0625,y_+q_*.0625)) for p_ in(-1,1) for q_ in(-1,1))>1: kl.append((x_,y_,m))
-    zet_('rand',kl,.125,GAZON[1]//16,*GAZON[2:]); far,_=tegels(1.6,GAZON[0]+.8,*((150,170) if pos[2]>12 else (70,62))); zet_('ver',far,1.6,5200,.06,.17,.0045)
+    zet_('rand',kl,.125,GAZON[1]//16,*GAZON[2:]); far,rf=tegels(1.6,GAZON[0]+.2,*((95,125) if pos[2]>12 else (70,62))); zet_('ver',far,1.6,5200,.06,.17,.0045); kf=[(x_,y_,m) for a,b in rf if math.hypot(a-O2[0],b-O2[1])<GAZON[0]*1.6 for i_ in(-1,0,1) for j_ in(-1,0,1) for x_,y_ in[(a+i_*.5333,b+j_*.5333)] for m in[hoek_(x_,y_)] if m and sum(bool(hoek_(x_+p_*.25,y_+q_*.25)) for p_ in(-1,1) for q_ in(-1,1))>2]; zet_('ver rand',kf,.5333,580,.06,.17,.0045)
     q=[(a+rng.uniform(-.2,.2),b+rng.uniform(-.2,.2)) for a,b,_ in vol if rng.random()<.35 for _ in range(3)]; t_=np.arange(8)*math.pi/4; v=np.r_[np.c_[np.cos(t_)*.011,np.sin(t_)*.011,np.full(8,GAZON[3])],[[0,0,GAZON[3]+.004]]]; mm=[]
     for x_,y_ in q:
         m=raak(x_,y_)
