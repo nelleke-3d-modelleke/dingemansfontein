@@ -16,7 +16,6 @@ SP=lambda T:[T,(np.concatenate(T) if isinstance(T,list) else T)[:,::-1]*A(-1,1,1
 def sp(l): T=np.concatenate(l); return [T,T[:,::-1]*A(-1,1,1)]
 # ================================================================ 1. kom: diameter 3,2 m [O], rand 0,30 m [F]
 zet('Kom - hardsteen',draai([(0,-300),(1575,-300),(1590,230),(1580,275),(1545,300),(1380,300),(1345,285),(1290,215),(1230,60),(1180,20),(0,20)]),G1,'hardsteen')
-zet('Wateroppervlak',Part.makeCylinder(1262,8,V(0,0,150)),G6,'water')
 # kikker: zit op de rand, kijkt naar het midden en spuwt omhoog [F]; lokaal: voorkant = +Y, z = 0 op de rand
 b=[('b',(0,-18,46),(40,40,42)),('b',(0,0,86),(31,30,44)),('b',(0,14,128),(26,30,26)),('k',(0,20,136),(0,34,163),19,13),('b',(-19,6,150),(10,11,10)),('b',(19,6,150),(10,11,10)),('k',(0,-50,34),(0,-20,120),9,6)]
 for e in(-1,1):
@@ -31,7 +30,7 @@ zet('Sokkel - naden',_tr(comp([box(-446,446,-446,446,898,903),box(-497,497,-497,
 kn=lambda r,z,y=-466:[V(-r,y+60,z),V(-r,y-r*.30,z),V(-r*.70,y-r*.80,z),V(r*.70,y-r*.80,z),V(r,y-r*.30,z),V(r,y+60,z)]; kw=lambda r,z:Part.makePolygon(kn(r,z)+kn(r,z)[:1])
 bk=[Part.makeLoft([kw(315,694),kw(322,700),kw(322,738)],True,True)]; pr_=[(300,694),(292,668),(262,628),(214,594),(150,566),(96,552),(70,548)]
 bk+=[Part.makeLoft([kw(*a),kw(*c)],True,True) for a,c in zip(pr_,pr_[1:])]; bk=fuse(bk).cut(Part.makeLoft([kw(292,745),kw(280,712),kw(230,672)],True,True)).cut(box(-600,600,-440,0,0,2000)); reeks('Bak aan de sokkel (4x)',bk,M4,G2,'hardsteen')
-reeks('Bak - console met druppel',comp([box(-52,52,-540,-460,530,552),box(-38,38,-524,-460,512,531),Part.makeSphere(26,V(0,-498,500)),Part.makeSphere(15,V(0,-496,470))]),M4,G2,'hardsteen'); reeks('Bak - waterspiegel',Part.Face(kw(284,716)).cut(box(-600,600,-440,0,0,2000)),M4,G6,'water'); log('sokkel')
+reeks('Bak - console met druppel',comp([box(-52,52,-540,-460,530,552),box(-38,38,-524,-460,512,531),Part.makeSphere(26,V(0,-498,500)),Part.makeSphere(15,V(0,-496,470))]),M4,G2,'hardsteen'); reeks('Bak - waterspiegel',Part.Face(kw(284,716)).cut(box(-600,600,-440,0,0,2000)),M4,G6,'woeligwater'); log('sokkel')
 # ================================================================ 3. toren
 def hoekstijl():
     s=[veeg([(0,-hz(z)*2**.5+34,z) for z in(Z0+70,ZF1)],PLAT(48,48),vn=(1,0,0),draai=[math.pi/4]*2)]
@@ -141,11 +140,45 @@ for M in ND: KS.append(M@naar((0,-rh-c[-1][0],c[-1][1]),(0,-.8,1),None,.9))
 for M in N4: KS+=[M@naar((0,-hz(1900)-30,1880),(0,-.45,1),None,1.0),M@naar((0,-hz(1450)-26,1440),(0,-.4,1),None,.62)]
 reks('Bloemknoppen aan de toren - verguld',KG,KS,G5,'goud'); reks('Bloemknoppen aan de toren - punt',KT,KS,G5,IJ); log('kroon')
 # ================================================================ 6. waterstralen (baan van een worp)
-def straal(o,v,ze,r=6.,r1=3.5,n=22):
-    g=9810.; o=np.array(o,float); v=np.array(v,float); T=(v[2]+math.sqrt(max(0,v[2]**2+2*g*(o[2]-ze))))/g; t=np.linspace(0,T,n); P=o+v*t[:,None]; P[:,2]-=g*t*t/2; return veeg(P,ROND(r,6),schaal=np.linspace(1,r1/r,n))
-W='waterstraal'; reks('Straal uit de kikkers',[straal((0,1455-1455+38,176),(0,900,3650),-140,6.5,4.5)],[om(22.5+AZ+45*i,1455,300) for i in range(8)],G6,W)
-reks('Straal uit de draken',[straal((0,-rd-92-.86*290,2352-.86*130),(0,-900,-350),155,6.5,4)],D4,G6,W); reks('Straal uit de hondenkoppen',[straal((0,-hz(2640)-162,2626),(0,-900,120),155,5.5,3.5)],M4,G6,W); reks('Straal uit de hoekuitlopers',[straal((0,-rh-338,1366),(0,-180,0),155,5,3.5)],D4,G6,W)
-reks('Water over de rand van de bakken',[straal((x,y,736),(x*.5,-190 if y<-560 else -60,0),155,4,2.5,12) for x,y in((-215,-727),(-75,-727),(75,-727),(215,-727),(-322,-540),(322,-540))],M4,G6,W)
+rw=np.random.default_rng(1914); W='waterstraal'; ZW=158.; SL=[]                       # waterpeil; SL = plekken waar een straal neerkomt (plaatsing, kracht)
+def druppel(p,v,r,m=1.):                          # langgerekt in de richting van de beweging
+    v=np.array(v,float); u=v/(np.linalg.norm(v)+1e-9); return zetm(lat((0,-r*1.2*m),(r*.8,-r*.5*m),(r,.1*r),(r*.55,r*.9*m),(0,r*1.7*m),n=5),naar(p,u))
+def straal(o,v,ze,r=6.,r1=3.5,n=34,M=None,kracht=1.):
+    """baan van een worp; eerst een gladde straal, verderop snoert hij in en laat hij druppels los"""
+    g=9810.; o=np.array(o,float); v=np.array(v,float); T=(v[2]+math.sqrt(max(0,v[2]**2+2*g*(o[2]-ze))))/g; t=np.linspace(0,T,n); P=o+v*t[:,None]; P[:,2]-=g*t*t/2; q=np.linspace(0,1,n); fa=rw.uniform(0,6)
+    s_=np.linspace(1,r1/r,n)*(1+np.clip(q-.25,0,1)*.62*np.sin(np.arange(n)*2.1+fa)); w=np.clip(q-.3,0,1)[:,None]*r*.9; P+=w*np.stack([np.sin(np.arange(n)*.9+fa),np.cos(np.arange(n)*1.3+fa),0*q],1); Q=[veeg(P,ROND(r,6),schaal=s_)]
+    for _ in range(int(16*kracht+4)):
+        a=rw.uniform(.35,1)*T; p=o+v*a; p[2]-=g*a*a/2; Q.append(druppel(p+rw.normal(0,3+13*(a/T)**2,3),v-np.array([0,0,g*a]),rw.uniform(1.1,2.7),1.5))
+    for m in M: SL.append((nm4(m) if isinstance(m,App.Matrix) else np.asarray(m),P[-1],v,kracht))
+    return np.concatenate(Q)
+fm=[om(22.5+AZ+45*i,1455,300) for i in range(8)]
+reks('Straal uit de kikkers',[straal((0,38,176),(0,900,3650),-142,6.5,4.5,M=fm,kracht=1.)],fm,G6,W)
+reks('Straal uit de draken',[straal((0,-rd-92-.86*290,2352-.86*130),(0,-480,-350),ZW,6.5,4,M=D4,kracht=1.25)],D4,G6,W); reks('Straal uit de hondenkoppen',[straal((0,-hz(2640)-162,2626),(0,-900,120),ZW,5.5,3.5,M=M4,kracht=1.15)],M4,G6,W); reks('Straal uit de hoekuitlopers',[straal((0,-rh-338,1366),(0,-180,0),ZW,5,3.5,M=D4,kracht=.9)],D4,G6,W)
+reks('Water over de rand van de bakken',[straal((x,y,736),(x*.5,-190 if y<-560 else -60,0),ZW,4,2.5,16,M=M4,kracht=.45) for x,y in((-215,-727),(-75,-727),(75,-727),(215,-727),(-322,-540),(322,-540))],M4,G6,W)
+IP=np.array([(*(m[:3,:3]@p+m[:3,3])[:2],k) for m,p,v,k in SL]); print('stralen',len(IP),'verste inslag %.0f mm uit het hart'%np.hypot(IP[:,0],IP[:,1]).max())
+# spetters: opspringende druppels en een kraagje, schuim op het water
+def spetter(k,rw=rw):
+    Q=[]
+    for _ in range(int(70*k)):
+        h=rw.uniform(0,2*math.pi); e=math.radians(rw.uniform(48,86)); v=rw.uniform(350,1500)*k**.4; u=np.array([math.cos(h)*math.cos(e),math.sin(h)*math.cos(e),math.sin(e)])*v; a=rw.uniform(.05,1.)*2*u[2]/9810; p=u*a; p[2]-=4905*a*a; Q.append(druppel(p,u-np.array([0,0,9810*a]),rw.uniform(1.1,3.4)*k**.3))
+    for i in range(int(13*k)): h=i*2*math.pi/int(13*k)+rw.uniform(-.2,.2); d=np.array([math.cos(h)*.5,math.sin(h)*.5,1.]); L=rw.uniform(12,42)*k; Q.append(zetm(lat((3.6,-3),(2.2,L*.5),(.9,L*.85),(2.,L*.95),(0,L),n=5),naar((math.cos(h)*13*k,math.sin(h)*13*k,0),d)))
+    return np.concatenate(Q)
+def schuim(k,rw=rw):
+    Q=[]
+    for _ in range(int(420*k)):
+        a=rw.uniform(0,2*math.pi); d=abs(rw.normal(0,42*k**.5))+4; r=rw.triangular(.8,1.3,4.)*(1 if d<60 else .8); Q.append(lat((r,-1.),(0,r*.45),n=5,o=(d*math.cos(a),d*math.sin(a),0)))
+    return np.concatenate(Q)
+for nr,(kl,ku) in enumerate(((0,.6),(.6,1.05),(1.05,9))):
+    I=[(x,y) for x,y,k in IP if kl<k<=ku]; k=float(np.mean(IP[(IP[:,2]>kl)&(IP[:,2]<=ku),2]))
+    for w in range(2):
+        MM=[App.Placement(V(x,y,ZW),App.Rotation(V(0,0,1),rw.uniform(0,360))).toMatrix() for x,y in I[w::2]]
+        if MM: mesh('Spetters %d%s'%(nr+1,'ab'[w]),spetter(k),G6,W,MM); mesh('Schuim %d%s'%(nr+1,'ab'[w]),schuim(k),G6,'schuim',MM)
+# wateroppervlak: kringen om elke inslag en onrustig water ertussen
+st_=13.; xs=np.arange(-1300,1300.1,st_); X,Y=np.meshgrid(xs,xs); R_=np.hypot(X,Y); H=np.zeros_like(X)
+for x,y,k in IP: d=np.hypot(X-x,Y-y); H+=5.5*k*np.exp(-d/150)*np.cos(2*math.pi*d/(58+12*k)-rw.uniform(0,6)); H-=5*k*np.exp(-(d/17)**2)
+for _ in range(16): a=rw.uniform(0,6.28); l=rw.uniform(70,210); H+=.55*np.sin(2*math.pi*(X*math.cos(a)+Y*math.sin(a))/l+rw.uniform(0,6))
+f_=np.minimum(1,1285/np.maximum(R_,1)); G=np.stack([X*f_,Y*f_,ZW+np.clip(H,-11,13)],-1); a_=math.radians(AZ); in_=np.maximum(abs(X*math.cos(a_)+Y*math.sin(a_)),abs(-X*math.sin(a_)+Y*math.cos(a_)))<470; ok=(R_[:-1,:-1]<1285)&~(in_[:-1,:-1]&in_[1:,1:]); q=lambda a,b:G[a:len(xs)-1+a,b:len(xs)-1+b][ok]
+mesh('Wateroppervlak',np.concatenate([np.stack([q(0,0),q(0,1),q(1,1)],1),np.stack([q(0,0),q(1,1),q(1,0)],1)]),G6,'woeligwater')
 # ================================================================ 7. terrein: gazon loopt af [L], band, ovale klinkervlakte, rijbaan [O]
 zg=lambda r:float(np.interp(r,[0,1500,2000,3000,4000,5000,5760],[0,0,-90,-215,-370,-520,-640]))
 zet('Gazon',draai([(1500,-900),(5760,-900)]+[(r,zg(r)) for r in(5760,5000,4000,3000,2000,1500)]).cut(Part.makeCylinder(1560,3000,V(0,0,-2000))),G7,'gras')

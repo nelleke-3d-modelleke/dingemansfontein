@@ -22,7 +22,7 @@ Smeedijzeren neogotische fontein uit 1914 van kunstsmid Janus Dingemans, op de r
 - Hoogte van sokkel en toren teruggerekend uit foto's, met de kom als maat: 4,4 m tot de top, ca. ± 0,1 m. In de geraadpleegde bronnen staan geen maten.
 
 ## Aangenomen
-- Vormen van draken, koppen en kikkers (met de hand nagevormd), de zijden die op geen foto staan (gelijk aan de andere), diepte van de kom, waterstralen.
+- Vormen van draken, koppen en kikkers (met de hand nagevormd), de zijden die op geen foto staan (gelijk aan de andere), diepte van de kom. Waterstralen, spetters, schuim en golfjes zijn berekend als vrije worp, niet opgemeten.
 
 
 ## Licentie
